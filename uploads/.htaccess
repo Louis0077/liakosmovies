@@ -1,0 +1,5 @@
+# Uploaded files are images only. Never run them as PHP.
+<FilesMatch "\.(php|phtml|php\d|phar)$">
+    Require all denied
+</FilesMatch>
+php_flag engine off

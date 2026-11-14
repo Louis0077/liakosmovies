@@ -1,7 +1,5 @@
 <?php
 session_start();
-
-// e??a? ??a t? free hosting!
 include 'db_connect.php';
 
 if ($conn->connect_error) {
@@ -11,55 +9,61 @@ if ($conn->connect_error) {
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = $conn->real_escape_string(trim($_POST['email']));
-    $password = trim($_POST['password']); 
+    $email = trim($_POST['email']);
+    $password = $_POST['password'];
 
-    // ???S???: ?d? ???s?µ?p????µe ta s?st? ???µata: user_id, username, password_hash
-    $sql = "SELECT u.user_id, u.username, r.role_name 
-            FROM users u
-            JOIN user_roles ur ON u.user_id = ur.user_id
-            JOIN roles r ON ur.role_id = r.role_id
-            WHERE u.email = '$email' AND u.password_hash = '$password'";
+    // Prepared statement: user input never becomes part of the SQL text.
+    $stmt = $conn->prepare(
+        "SELECT u.user_id, u.username, u.password_hash, r.role_name
+         FROM users u
+         JOIN user_roles ur ON u.user_id = ur.user_id
+         JOIN roles r ON ur.role_id = r.role_id
+         WHERE u.email = ?"
+    );
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
 
-    $result = $conn->query($sql);
-
-    if ($result && $result->num_rows > 0) {
-        $row = $result->fetch_assoc();
-        
+    // Passwords are stored as hashes made with password_hash().
+    if ($row && password_verify($password, $row['password_hash'])) {
+        session_regenerate_id(true);
         $_SESSION['user_id'] = $row['user_id'];
         $_SESSION['username'] = $row['username'];
-        $_SESSION['role'] = strtolower($row['role_name']); 
+        $_SESSION['role'] = strtolower($row['role_name']);
 
         header("Location: index.php");
         exit();
-    } else {
-        $error = "????? email ? ??d????, ? ? ???st?? de? ??e? ???? Admin.";
     }
+    $error = "Wrong email or password.";
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Login - Cinema DB</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | Liakos Movies</title>
     <style>
-        body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
-        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 300px; }
-        .err { color: red; font-size: 14px; margin-bottom: 10px; }
-        input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; cursor: pointer; }
+        body { font-family: 'Segoe UI', sans-serif; background: #141414; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: #2f2f2f; padding: 30px; border-radius: 15px; border: 1px solid #444; width: 300px; }
+        h2 { color: #e50914; text-align: center; text-transform: uppercase; }
+        .err { color: #ff6b6b; font-size: 14px; margin-bottom: 10px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; box-sizing: border-box; border: 1px solid #444; border-radius: 8px; background: #1f1f1f; color: white; }
+        button { width: 100%; padding: 12px; background: #e50914; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        a { color: #aaa; display: block; text-align: center; margin-top: 15px; font-size: 14px; }
     </style>
 </head>
 <body>
     <div class="card">
-        <h2>Login</h2>
-        <?php if($error): ?> <div class="err"><?php echo $error; ?></div> <?php endif; ?>
+        <h2>Sign in</h2>
+        <?php if ($error): ?> <div class="err"><?php echo htmlspecialchars($error); ?></div> <?php endif; ?>
         <form method="POST">
             <input type="email" name="email" placeholder="Email" required>
             <input type="password" name="password" placeholder="Password" required>
-            <button type="submit">S??des?</button>
+            <button type="submit">Sign in</button>
         </form>
+        <a href="index.php">&larr; Back to movies</a>
     </div>
 </body>
 </html>

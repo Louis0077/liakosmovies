@@ -1,43 +1,46 @@
 <?php
 session_start();
 
-// ειναι για το free hosting!
 include 'db_connect.php';
+include 'helpers.php';
 
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') { header("Location: login.php"); exit(); }
+require_admin();
 
-
-if (isset($_GET['id'])) {
-    $id = intval($_GET['id']);
-    $res = $conn->query("SELECT * FROM movies WHERE movie_id = $id");
-    $movie = $res->fetch_assoc();
+$id = intval($_GET['id'] ?? 0);
+$stmt = $conn->prepare("SELECT * FROM movies WHERE movie_id = ?");
+$stmt->bind_param("i", $id);
+$stmt->execute();
+$movie = $stmt->get_result()->fetch_assoc();
+if (!$movie) {
+    die("Movie not found.");
 }
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    check_csrf();
     $id = intval($_POST['id']);
-    $title = $conn->real_escape_string($_POST['title']);
-    $genre = $conn->real_escape_string($_POST['genre']);
-    $status = $conn->real_escape_string($_POST['status']);
-    $description = $conn->real_escape_string($_POST['description']);
-    
-    $img_sql = "";
-    if (!empty($_FILES['image']['name'])) {
-        $img_name = time() . "_" . $_FILES['image']['name'];
-        move_uploaded_file($_FILES['image']['tmp_name'], "uploads/" . $img_name);
-        $img_sql = ", image='$img_name'";
-    }
+    $title = $_POST['title'];
+    $genre = $_POST['genre'];
+    $status = $_POST['status'];
+    $description = $_POST['description'];
 
-    $sql = "UPDATE movies SET title='$title', genre='$genre', status='$status', description='$description' $img_sql WHERE movie_id=$id";
-    if ($conn->query($sql)) { $_SESSION['flash'] = 'Η ταινία ενημερώθηκε επιτυχώς!';
-header("Location: index.php"); exit(); }
+    // Keep the old poster unless a new one was uploaded.
+    $image = save_uploaded_image('image') ?: $movie['image'];
+
+    $stmt = $conn->prepare("UPDATE movies SET title = ?, genre = ?, status = ?, description = ?, image = ? WHERE movie_id = ?");
+    $stmt->bind_param("sssssi", $title, $genre, $status, $description, $image, $id);
+    if ($stmt->execute()) {
+        $_SESSION['flash'] = 'Movie updated.';
+        header("Location: index.php");
+        exit();
+    }
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Επεξεργασία | Οι ταινίες του Λιάκου</title>
+    <title>Edit | Liakos Movies</title>
     <style>
         :root { --main-color: #e50914; --dark-bg: #141414; --card-bg: #2f2f2f; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: white; display: flex; justify-content: center; padding: 40px; }
@@ -55,39 +58,40 @@ header("Location: index.php"); exit(); }
 </head>
 <body>
     <div class="form-card">
-        <h2>Επεξεργασία</h2>
+        <h2>Edit</h2>
         <form method="POST" enctype="multipart/form-data">
-            <input type="hidden" name="id" value="<?php echo $movie['movie_id']; ?>">
+            <input type="hidden" name="id" value="<?php echo intval($movie['movie_id']); ?>">
+            <input type="hidden" name="csrf_token" value="<?php echo csrf_token(); ?>">
             
-            <label>Τίτλος</label>
+            <label>Title</label>
             <input type="text" name="title" value="<?php echo htmlspecialchars($movie['title']); ?>" required>
             
             <div style="display:flex; gap:15px;">
                 <div style="flex:1;">
-                    <label>Είδος</label>
+                    <label>Genre</label>
                     <input type="text" name="genre" value="<?php echo htmlspecialchars($movie['genre'] ?? ''); ?>">
                 </div>
                 <div style="flex:1;">
-                    <label>Κατάσταση</label>
+                    <label>Status</label>
                     <select name="status">
-                        <option value="Available" <?php if($movie['status'] == 'Available') echo 'selected'; ?>>Διαθέσιμο</option>
-                        <option value="Coming Soon" <?php if($movie['status'] == 'Coming Soon') echo 'selected'; ?>>Προσεχώς</option>
+                        <option value="Available" <?php if($movie['status'] == 'Available') echo 'selected'; ?>>Available</option>
+                        <option value="Coming Soon" <?php if($movie['status'] == 'Coming Soon') echo 'selected'; ?>>Coming Soon</option>
                     </select>
                 </div>
             </div>
 
-            <label>Περιγραφή</label>
+            <label>Description</label>
             <textarea name="description" rows="4"><?php echo htmlspecialchars($movie['description']); ?></textarea>
 
-            <label>Αλλαγή Εικόνας</label>
+            <label>Change Poster</label>
             <?php if($movie['image']): ?>
-                <img src="uploads/<?php echo $movie['image']; ?>" class="current-img">
+                <img src="uploads/<?php echo htmlspecialchars($movie['image']); ?>" class="current-img">
             <?php endif; ?>
             <input type="file" name="image" accept="image/*">
 
             <div class="btn-group">
-                <button type="submit" class="btn btn-save">Ενημέρωση</button>
-                <a href="index.php" class="btn btn-cancel">Ακύρωση</a>
+                <button type="submit" class="btn btn-save">Save</button>
+                <a href="index.php" class="btn btn-cancel">Cancel</a>
             </div>
         </form>
     </div>

@@ -1,34 +1,34 @@
 <?php
 session_start();
 
-// ειναι για το free hosting!
 include 'db_connect.php';
+include 'helpers.php';
 
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') { header("Location: login.php"); exit(); }
+require_admin();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $title = $conn->real_escape_string($_POST['title']);
-    $genre = $conn->real_escape_string($_POST['genre']);
-    $status = $conn->real_escape_string($_POST['status']);
-    $description = $conn->real_escape_string($_POST['description']);
-    
-    $image = "";
-    if (!empty($_FILES['image']['name'])) {
-        $image = time() . "_" . $_FILES['image']['name'];
-        move_uploaded_file($_FILES['image']['tmp_name'], "uploads/" . $image);
-    }
+    check_csrf();
+    $title = $_POST['title'];
+    $genre = $_POST['genre'];
+    $status = $_POST['status'];
+    $description = $_POST['description'];
+    $image = save_uploaded_image('image');
 
-    $sql = "INSERT INTO movies (title, genre, status, description, image) VALUES ('$title', '$genre', '$status', '$description', '$image')";
-    if ($conn->query($sql)) { $_SESSION['flash'] = 'Η ταινία προστέθηκε επιτυχώς!';
-header("Location: index.php"); exit(); }
+    $stmt = $conn->prepare("INSERT INTO movies (title, genre, status, description, image) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("sssss", $title, $genre, $status, $description, $image);
+    if ($stmt->execute()) {
+        $_SESSION['flash'] = 'Movie added.';
+        header("Location: index.php");
+        exit();
+    }
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Προσθήκη | Οι ταινίες του Λιάκου</title>
+    <title>Add | Liakos Movies</title>
     <style>
         :root { --main-color: #e50914; --dark-bg: #141414; --card-bg: #2f2f2f; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: white; display: flex; justify-content: center; padding: 40px; }
@@ -46,34 +46,35 @@ header("Location: index.php"); exit(); }
 </head>
 <body>
     <div class="form-card">
-        <h2>Νέα Ταινία</h2>
+        <h2>New Movie</h2>
         <form method="POST" enctype="multipart/form-data">
-            <label>Τίτλος</label>
+            <input type="hidden" name="csrf_token" value="<?php echo csrf_token(); ?>">
+            <label>Title</label>
             <input type="text" name="title" required>
             
             <div style="display:flex; gap:15px;">
                 <div style="flex:1;">
-                    <label>Είδος</label>
-                    <input type="text" name="genre" placeholder="π.χ. Δράση">
+                    <label>Genre</label>
+                    <input type="text" name="genre" placeholder="e.g. Action">
                 </div>
                 <div style="flex:1;">
-                    <label>Κατάσταση</label>
+                    <label>Status</label>
                     <select name="status">
-                        <option value="Available">Διαθέσιμο</option>
-                        <option value="Coming Soon">Προσεχώς</option>
+                        <option value="Available">Available</option>
+                        <option value="Coming Soon">Coming Soon</option>
                     </select>
                 </div>
             </div>
 
-            <label>Περιγραφή</label>
+            <label>Description</label>
             <textarea name="description" rows="4"></textarea>
 
-            <label>Εικόνα Poster</label>
+            <label>Poster Image</label>
             <input type="file" name="image" accept="image/*">
 
             <div class="btn-group">
-                <button type="submit" class="btn btn-save">Προσθήκη</button>
-                <a href="index.php" class="btn btn-cancel">Ακύρωση</a>
+                <button type="submit" class="btn btn-save">Add</button>
+                <a href="index.php" class="btn btn-cancel">Cancel</a>
             </div>
         </form>
     </div>

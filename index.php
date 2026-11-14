@@ -2,45 +2,53 @@
 session_start();
 
 
-// ειναι για το free hosting!
 include 'db_connect.php';
+include 'helpers.php';
 
 if ($conn->connect_error) {
-    die("Σφάλμα σύνδεσης: " . $conn->connect_error);
+    die("Connection error: " . $conn->connect_error);
 }
 
-$is_admin = (isset($_SESSION['role']) && $_SESSION['role'] === 'admin');
+$is_admin = is_admin();
 
-$search = "";
-$where_clause = "";
-if (isset($_GET['search']) && !empty($_GET['search'])) {
-    $search = $conn->real_escape_string($_GET['search']);
-    $where_clause = " WHERE title LIKE '%$search%' OR genre LIKE '%$search%' OR description LIKE '%$search%'";
+// Build the WHERE clause with ? placeholders and collect the values separately.
+$search = trim($_GET['search'] ?? '');
+$filter_genre = trim($_GET['genre'] ?? '');
+$conditions = [];
+$params = [];
+
+if ($search !== '') {
+    $conditions[] = "(title LIKE ? OR genre LIKE ? OR description LIKE ?)";
+    array_push($params, "%$search%", "%$search%", "%$search%");
 }
-
-$filter_genre = "";
-if (isset($_GET['genre']) && !empty($_GET['genre'])) {
-    $filter_genre = $conn->real_escape_string($_GET['genre']);
-    if (empty($where_clause)) {
-        $where_clause = " WHERE genre LIKE '%$filter_genre%'";
-    } else {
-        $where_clause .= " AND genre LIKE '%$filter_genre%'";
-    }
+if ($filter_genre !== '') {
+    $conditions[] = "genre = ?";
+    $params[] = $filter_genre;
 }
 
 $flash = isset($_SESSION['flash']) ? $_SESSION['flash'] : '';
 unset($_SESSION['flash']);
 
-$sql = "SELECT * FROM movies" . $where_clause . " ORDER BY title ASC";
-$result = $conn->query($sql);
+$sql = "SELECT * FROM movies";
+if ($conditions) {
+    $sql .= " WHERE " . implode(" AND ", $conditions);
+}
+$sql .= " ORDER BY title ASC";
+
+$stmt = $conn->prepare($sql);
+if ($params) {
+    $stmt->bind_param(str_repeat("s", count($params)), ...$params);
+}
+$stmt->execute();
+$result = $stmt->get_result();
 $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre");
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Οι Ταινίες του Λιάκου</title>
+    <title>Liakos Movies</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { background-color: #141414; color: #fff; font-family: 'Segoe UI', Arial, sans-serif; }
@@ -172,23 +180,27 @@ $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre"
 </head>
 <body>
 <div class="header">
-    <h1>&#127916; Οι Ταινίες του Λιάκου</h1>
+    <h1>&#127916; Liakos Movies</h1>
     <div class="header-right">
         <?php if (isset($_SESSION['username'])): ?>
-            Σύνδεση: <strong><?php echo htmlspecialchars($_SESSION['username']); ?></strong>
+            Signed in as <strong><?php echo htmlspecialchars($_SESSION['username']); ?></strong>
             <a href="logout.php">Logout</a>
         <?php else: ?>
-            <a href="login.php">Σύνδεση</a>
+            <a href="login.php">Sign in</a>
         <?php endif; ?>
     </div>
 </div>
 <div class="modal-overlay" id="deleteModal">
     <div class="modal-box">
-        <h3>&#9888; Διαγραφή Ταινίας</h3>
-        <p>Είσαι σίγουρος ότι θέλεις να διαγράψεις αυτή την ταινία; Η ενέργεια δεν αναιρείται.</p>
+        <h3>&#9888; Delete Movie</h3>
+        <p>Are you sure you want to delete this movie? This cannot be undone.</p>
         <div class="modal-btns">
-            <button class="modal-cancel" onclick="closeDeleteModal()">Ακύρωση</button>
-            <a id="confirmDeleteBtn" href="#" class="modal-confirm">Διαγραφή</a>
+            <button class="modal-cancel" onclick="closeDeleteModal()">Cancel</button>
+            <form method="POST" action="delete.php">
+                <input type="hidden" name="csrf_token" value="<?php echo csrf_token(); ?>">
+                <input type="hidden" name="id" id="deleteMovieId" value="">
+                <button type="submit" class="modal-confirm">Delete</button>
+            </form>
         </div>
     </div>
 </div>
@@ -198,16 +210,16 @@ $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre"
     <?php endif; ?>
     <div class="search-section">
         <form class="search-form" method="GET" action="index.php">
-            <input type="text" name="search" placeholder="Αναζήτηση ταινίας, είδους ή περιγραφής..." value="<?php echo htmlspecialchars($search); ?>">
+            <input type="text" name="search" placeholder="Search by title, genre or description..." value="<?php echo htmlspecialchars($search); ?>">
             <?php if (!empty($filter_genre)): ?>
                 <input type="hidden" name="genre" value="<?php echo htmlspecialchars($filter_genre); ?>">
             <?php endif; ?>
-            <button type="submit">Αναζήτηση</button>
+            <button type="submit">Search</button>
         </form>
     </div>
     <div class="filters-section">
-        <span class="filter-label">Φίλτρο:</span>
-        <a href="index.php<?php echo !empty($search) ? '?search='.urlencode($search) : ''; ?>" class="filter-btn <?php echo empty($filter_genre) ? 'active' : ''; ?>">Όλες</a>
+        <span class="filter-label">Filter:</span>
+        <a href="index.php<?php echo !empty($search) ? '?search='.urlencode($search) : ''; ?>" class="filter-btn <?php echo empty($filter_genre) ? 'active' : ''; ?>">All</a>
         <?php if ($genres_result && $genres_result->num_rows > 0): ?>
             <?php while ($g = $genres_result->fetch_assoc()): ?>
                 <a href="index.php?genre=<?php echo urlencode($g['genre']); ?><?php echo !empty($search) ? '&search='.urlencode($search) : ''; ?>"
@@ -221,13 +233,13 @@ $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre"
         <div class="results-count">
             <?php
             $count = $result ? $result->num_rows : 0;
-            echo $count . " ταιν" . ($count === 1 ? "ία" : "ίες") . " βρέθηκαν";
-            if (!empty($search)) echo " για &quot;" . htmlspecialchars($search) . "&quot;";
-            if (!empty($filter_genre)) echo " στο είδος &quot;" . htmlspecialchars($filter_genre) . "&quot;";
+            echo $count . ($count === 1 ? " movie" : " movies") . " found";
+            if (!empty($search)) echo " for &quot;" . htmlspecialchars($search) . "&quot;";
+            if (!empty($filter_genre)) echo " in genre &quot;" . htmlspecialchars($filter_genre) . "&quot;";
             ?>
         </div>
         <?php if ($is_admin): ?>
-            <a href="insert.php" class="btn-add">+ Προσθήκη Ταινίας</a>
+            <a href="insert.php" class="btn-add">+ Add Movie</a>
         <?php endif; ?>
     </div>
     <?php if ($result && $result->num_rows > 0): ?>
@@ -271,8 +283,8 @@ $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre"
                 </a>
                 <?php if ($is_admin): ?>
                 <div class="admin-tools">
-                    <a href="edit.php?id=<?php echo $m_id; ?>" class="btn-edit">&#9999; Επεξεργασία</a>
-                    <a href="#" class="btn-delete" onclick="openDeleteModal('delete.php?id=<?php echo $m_id; ?>'); return false;">&#128465; Διαγραφή</a>
+                    <a href="edit.php?id=<?php echo $m_id; ?>" class="btn-edit">&#9999; Edit</a>
+                    <a href="#" class="btn-delete" onclick="openDeleteModal(<?php echo intval($m_id); ?>); return false;">&#128465; Delete</a>
                 </div>
                 <?php endif; ?>
             </div>
@@ -281,13 +293,13 @@ $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre"
     <?php else: ?>
         <div class="no-results">
             <span>&#127916;</span>
-            Δεν βρέθηκαν ταινίες<?php echo !empty($search) ? " για &quot;" . htmlspecialchars($search) . "&quot;" : ""; ?>.
+            No movies found<?php echo !empty($search) ? " for &quot;" . htmlspecialchars($search) . "&quot;" : ""; ?>.
         </div>
     <?php endif; ?>
 </div>
 <script>
-function openDeleteModal(url) {
-    document.getElementById('confirmDeleteBtn').href = url;
+function openDeleteModal(id) {
+    document.getElementById('deleteMovieId').value = id;
     document.getElementById('deleteModal').classList.add('active');
 }
 function closeDeleteModal() {

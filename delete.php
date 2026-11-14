@@ -1,28 +1,24 @@
 <?php
 session_start();
-
-// είναι για το free hosting!
 include 'db_connect.php';
+include 'helpers.php';
 
-// Έλεγχος αν είναι συνδεδεμένος ΚΑΙ αν είναι admin
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    header("Location: login.php");
+require_admin();
+
+// Deleting changes data, so it only happens through a POST form with a CSRF token.
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Location: index.php");
     exit();
 }
+check_csrf();
 
-// Παίρνουμε το ID από το URL (π.χ. delete.php?id=5)
-if (isset($_GET['id'])) {
-    $id = $_GET['id'];
+$id = intval($_POST['id'] ?? 0);
+$stmt = $conn->prepare("DELETE FROM movies WHERE movie_id = ?");
+$stmt->bind_param("i", $id);
 
-    $sql = "DELETE FROM movies WHERE movie_id = $id";
-
-    if ($conn->query($sql) === TRUE) {
-        // Επιστροφή στην αρχική σελίδα μετά τη διαγραφή
-        $_SESSION['flash'] = 'Η ταινία διαγράφηκε επιτυχώς!';
-        header("Location: index.php");
-    } else {
-        echo "Σφάλμα κατά τη διαγραφή: " . $conn->error;
-    }
+if ($stmt->execute()) {
+    $_SESSION['flash'] = 'Movie deleted.';
+    header("Location: index.php");
+    exit();
 }
-
-$conn->close();
+echo "Could not delete the movie.";

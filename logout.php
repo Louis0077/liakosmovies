@@ -1,9 +1,9 @@
 <?php
-session_start(); // Ξεκινάμε τη σύνδεση με το υπάρχον session
-session_unset(); // Αφαιρούμε όλες τις μεταβλητές session
-session_destroy(); // Καταστρέφουμε το session εντελώς
+session_start(); // resume the current session
+session_unset(); // clear all session variables
+session_destroy(); // destroy the session
 
-// Ανακατεύθυνση στην αρχική σελίδα (ή στο login αν προτιμάς)
+// back to the home page
 header("Location: index.php");
 exit();
 ?>
