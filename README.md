@@ -30,7 +30,7 @@ cd liakosmovies
 docker compose up --build
 ```
 
-Open http://localhost:8080. The database is created from `schema.sql` with four sample movies.
+Open http://localhost:8080. The database is created from `schema.sql` with eight sample movies.
 
 Demo admin account (local only): `admin@example.com` / `admin123`
 

@@ -39,8 +39,13 @@ INSERT INTO users (username, email, password_hash) VALUES
     ('admin', 'admin@example.com', '$2y$10$uUPo2d4sA7SSxXoo5g0IzeS1FTcjBraUZN6vtem3pdAiLZbXp1t4S');
 INSERT INTO user_roles (user_id, role_id) VALUES (1, 1);
 
+SET NAMES utf8mb4;
 INSERT INTO movies (title, genre, status, description, image, rating) VALUES
-    ('Inception', 'Sci-Fi', 'Available', 'A thief who steals secrets through dreams is given one last job: planting an idea instead of stealing one.', 'inception.png', 5),
-    ('The Godfather', 'Drama', 'Available', 'The ageing head of a crime family hands control of his empire to his reluctant son.', 'the-godfather.png', 5),
-    ('Spirited Away', 'Animation', 'Available', 'A young girl wanders into a world of spirits and must work in a bathhouse to save her parents.', 'spirited-away.png', 4),
-    ('Interstellar', 'Sci-Fi', 'Coming Soon', 'A team of explorers travels through a wormhole to find a new home for humanity.', 'interstellar.png', 0);
+    ('Inception', 'Sci-Fi', 'Available', 'A thief who steals secrets through dreams is given one last job: planting an idea instead of stealing one.', 'inception.jpg', 5),
+    ('The Godfather', 'Drama', 'Available', 'The ageing head of a crime family hands control of his empire to his reluctant son.', 'the-godfather.jpg', 5),
+    ('Spirited Away', 'Animation', 'Available', 'A young girl wanders into a world of spirits and must work in a bathhouse to save her parents.', 'spirited-away.jpg', 4),
+    ('Interstellar', 'Sci-Fi', 'Coming Soon', 'A team of explorers travels through a wormhole to find a new home for humanity.', 'interstellar.jpg', 0),
+    ('🎬 The Dark Knight', 'Action', 'Coming Soon', 'Batman faces his greatest challenge when the Joker unleashes chaos across Gotham City, forcing him to question the limits of justice.', 'the-dark-knight.jpg', NULL),
+    ('🎬 The Matrix ', 'Sci-Fi', 'Coming Soon', 'A computer hacker discovers that his entire reality is a simulation and joins a rebellion against the machines controlling humanity.', 'the-matrix.jpg', NULL),
+    ('Gladiator', 'Drama', 'Available', 'A betrayed Roman general becomes a gladiator and fights his way through the arena to avenge his family and restore his honor.', 'gladiator.jpg', NULL),
+    ('Ratatouille', 'Sci-Fi', 'Coming Soon', 'A talented rat dreams of becoming a chef in Paris and forms an unlikely partnership with a young kitchen worker.', 'ratatouille.jpg', NULL);
