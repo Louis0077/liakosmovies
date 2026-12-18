@@ -1,83 +1,81 @@
 # Liakos Movies
 
-A movie catalogue web app built with PHP and MySQL. Visitors can browse, search and filter movies. An admin can sign in to add, edit and delete them, including poster uploads.
+Liakos Movies is a PHP and MySQL movie catalogue. Visitors can search the collection, filter by genre and watch trailers on YouTube. Admins can add movies manually or import information from [The Movie Database (TMDB)](https://www.themoviedb.org/).
 
-![Home page](docs/home.png)
+![Liakos Movies home page with search, genre filters and movie cards](docs/home.png)
 
-## Features
+## Explore the catalogue
 
-- Browse all movies as cards with poster, genre, status and rating
-- Search by title, genre or description, and filter by genre
-- Details page for each movie
-- Admin sign-in with role-based access (only admins see the edit and delete controls)
-- Add and edit movies with a poster upload
-- Delete with a confirmation dialog
+- Search local titles, genres and descriptions. Filter the results by genre.
+- Open a movie to see its synopsis and availability. When available, the details page also shows the release year, runtime, director, TMDB score and a trailer link.
+- The stars on catalogue cards use the local rating. The details page shows the separate TMDB score out of 10.
 
-## Tech stack
+[View a sample movie details page](docs/details.png)
 
-- PHP 8.3 (no framework) with `mysqli`
-- MySQL 8
-- HTML and CSS, a little vanilla JavaScript for the delete dialog
-- Docker Compose for local setup
+## Run locally with Docker Compose
 
-## Run it locally
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Git, then run these commands.
 
-You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
-
-```bash
+~~~sh
 git clone https://github.com/Louis0077/liakosmovies.git
 cd liakosmovies
-docker compose up --build
-```
+docker compose up -d --build
+~~~
 
-Open http://localhost:8080. The database is created from `schema.sql` with eight sample movies.
+Open [localhost:8080](http://localhost:8080). MySQL loads eight sample movies from [schema.sql](schema.sql) when the database is first created.
 
-Demo admin account (local only): `admin@example.com` / `admin123`
+Sign in with **admin@example.com** and **admin123**. The demo credentials and Compose settings are for local development only.
 
-To stop it, press `Ctrl+C`, then run `docker compose down`. Add `-v` to also delete the database.
+Use `docker compose stop` to pause the app and `docker compose start` to resume it. Back up MySQL and custom files in `uploads/` before removing or replacing containers. Custom uploads live inside the web container and can be lost when it is replaced.
 
-### Without Docker (XAMPP or similar)
+## Enable TMDB search
 
-1. Import `schema.sql` into MySQL.
-2. Copy `db_connect.example.php` to `db_connect.php` and fill in your database details.
-3. Copy the images from `seed/posters/` into `uploads/`.
-4. Serve the folder with Apache and PHP 8.
+You can browse and enter movies manually without a token. To enable admin searches, get an **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
 
-## Security
+1. If you have no `.env` yet, copy [.env.example](.env.example) to `.env` next to `docker-compose.yml`. In PowerShell, use `Copy-Item .env.example .env`.
+2. Set `TMDB_API_TOKEN=your_read_access_token` in `.env`. Paste only the token after the equals sign, without the Bearer prefix. Keep this file private.
+3. For an existing installation, back up custom uploads and run `docker compose up -d --no-deps web` to apply the new environment. On a fresh checkout, use the full startup command above.
 
-| Risk | How it is handled |
+### Add a movie
+
+1. Sign in, open **Add Movie** and type at least three characters in **Search TMDB**.
+2. Select a match by title and year. Review the title, genre, description, poster and extra details. Set the availability yourself.
+3. Choose **Add** to save. A custom poster upload takes priority over the remote TMDB poster URL. Remote posters require an internet connection.
+
+### Update an existing movie
+
+Open **Edit**, search TMDB and select a match. This fills the extra details while keeping the existing title, genre, description and poster. Review the values and choose **Save**. TMDB IDs are unique when supplied.
+
+The app stores a snapshot of the metadata. Select the movie again in **Edit** to refresh it.
+
+## Upgrade a pre-TMDB database
+
+Skip this section for a fresh installation or a database that already has the six TMDB columns. Back up your database first. For an older running Compose database, apply [001_tmdb.sql](migrations/001_tmdb.sql) **once** from the project root in PowerShell.
+
+~~~powershell
+docker compose cp migrations/001_tmdb.sql db:/tmp/001_tmdb.sql
+docker compose exec db mysql -u movies -p liakosmovies -e "SOURCE /tmp/001_tmdb.sql"
+~~~
+
+Enter the configured MySQL password when prompted. The migration adds optional columns and a unique TMDB ID without replacing existing rows. It leaves existing movies unlinked until an admin selects a match.
+
+## How it works
+
+The app runs on PHP 8.3 with Apache, MySQL 8.4 and vanilla JavaScript. The browser calls the PHP endpoints using Fetch. PHP reads the token from the container environment and sends it to TMDB.
+
+| Component | Responsibility |
 | --- | --- |
-| SQL injection | Every query with user input uses prepared statements (`helpers.php`, `login.php`, `index.php`) |
-| Password storage | Passwords are stored with `password_hash()` and checked with `password_verify()` |
-| Session fixation | The session ID is regenerated after sign-in |
-| CSRF | Every form that changes data sends a random token, checked with `hash_equals()` |
-| Destructive GET links | Delete only works through a POST form, never a link |
-| Malicious uploads | The real file type is checked with `finfo` (JPG, PNG, WEBP, GIF only), files are capped at 5MB and renamed to a random name, and `uploads/.htaccess` stops PHP from running in that folder |
-| XSS | All database values are escaped with `htmlspecialchars()` before output |
-| Secrets in Git | `db_connect.php` is ignored; only the example file is committed |
+| [js/tmdb.js](js/tmdb.js) | Waits 400 ms after typing, cancels stale requests and fills the form |
+| [api/search_movies.php](api/search_movies.php) | Returns matching movies for an admin search |
+| [api/movie_details.php](api/movie_details.php) | Maps movie details, credits and YouTube videos to form fields |
+| [includes/tmdb.php](includes/tmdb.php) | Sends authenticated requests to TMDB |
+| [includes/metadata.php](includes/metadata.php) | Validates optional fields and handles duplicate IDs |
+| [helpers.php](helpers.php) | Checks admin access, validates CSRF tokens and handles posters |
 
-## Project structure
+## Credits
 
-```
-index.php              Movie list, search and genre filter
-details.php            Single movie page
-login.php, logout.php  Admin sign-in and sign-out
-insert.php, edit.php   Add and edit forms (admin only)
-delete.php             Delete handler (admin only, POST)
-helpers.php            Admin check, CSRF tokens, safe image upload
-schema.sql             Tables and sample data
-seed/posters/          Sample posters used by the sample data
-```
+<a href="https://www.themoviedb.org/"><img src="docs/tmdb.svg" width="92" alt="TMDB"></a>
 
-## Screenshots
+This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-| Home | Details |
-| --- | --- |
-| ![Home](docs/home.png) | ![Details](docs/details.png) |
-
-## What I learned
-
-- Why string-built SQL is dangerous, and how prepared statements fix it
-- Storing passwords safely with hashing
-- Protecting forms with CSRF tokens and validating uploaded files by content
-- Running a PHP and MySQL app reproducibly with Docker
+Movie information and remote poster images are provided by [TMDB](https://www.themoviedb.org/). Trailer links open on YouTube. The [TMDB logo](https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg) is used for attribution under the [TMDB branding guidelines](https://www.themoviedb.org/about/logos-attribution).

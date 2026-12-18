@@ -3,20 +3,25 @@ session_start();
 
 include 'db_connect.php';
 include 'helpers.php';
+require_once __DIR__ . '/includes/metadata.php';
 
 require_admin();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     check_csrf();
+    [$tmdbId, $year, $duration, $director, $score, $trailer] = movie_metadata();
     $title = $_POST['title'];
     $genre = $_POST['genre'];
     $status = $_POST['status'];
     $description = $_POST['description'];
-    $image = save_uploaded_image('image');
+    $image = save_uploaded_image('image') ?: tmdb_poster_url($_POST['tmdb_poster_path'] ?? '');
 
-    $stmt = $conn->prepare("INSERT INTO movies (title, genre, status, description, image) VALUES (?, ?, ?, ?, ?)");
-    $stmt->bind_param("sssss", $title, $genre, $status, $description, $image);
-    if ($stmt->execute()) {
+    $stmt = $conn->prepare("INSERT INTO movies
+        (title, genre, status, description, image, tmdb_id, release_year, duration, director, tmdb_rating, trailer_key)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("sssssiiisds", $title, $genre, $status, $description, $image,
+        $tmdbId, $year, $duration, $director, $score, $trailer);
+    if (execute_movie_change($stmt)) {
         $_SESSION['flash'] = 'Movie added.';
         header("Location: index.php");
         exit();
@@ -29,6 +34,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <head>
     <meta charset="UTF-8">
     <title>Add | Liakos Movies</title>
+    <link rel="stylesheet" href="tmdb.css">
     <style>
         :root { --main-color: #e50914; --dark-bg: #141414; --card-bg: #2f2f2f; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: white; display: flex; justify-content: center; padding: 40px; }
@@ -42,21 +48,25 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         .btn-save { background: var(--main-color); color: white; }
         .btn-cancel { background: #444; color: white; }
         .btn:hover { opacity: 0.8; transform: translateY(-2px); }
-    </style>
+   </style>
 </head>
 <body>
     <div class="form-card">
         <h2>New Movie</h2>
+        <?php include __DIR__ . '/includes/movie_search.php'; ?>
         <form method="POST" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="<?php echo csrf_token(); ?>">
             <label>Title</label>
-            <input type="text" name="title" required>
-            
+<input type="text" id="title" name="title" required>            
             <div style="display:flex; gap:15px;">
                 <div style="flex:1;">
                     <label>Genre</label>
-                    <input type="text" name="genre" placeholder="e.g. Action">
-                </div>
+<input
+    type="text"
+    id="genre"
+    name="genre"
+    placeholder="e.g. Action"
+>                </div>
                 <div style="flex:1;">
                     <label>Status</label>
                     <select name="status">
@@ -67,16 +77,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </div>
 
             <label>Description</label>
-            <textarea name="description" rows="4"></textarea>
+<textarea
+    id="description"
+    name="description"
+    rows="4"
+></textarea>
+<input type="hidden" name="tmdb_poster_path" id="tmdb-poster-path" value="">
+<div id="poster-container" hidden>
 
-            <label>Poster Image</label>
+    <label>TMDB poster (used unless you upload your own)</label>
+
+    <img
+        id="poster-preview"
+        alt="Selected movie poster"
+    >
+
+</div>
+            <label>Upload custom poster (optional)</label>
             <input type="file" name="image" accept="image/*">
 
+            <?php include __DIR__ . '/includes/movie_fields.php'; ?>
             <div class="btn-group">
                 <button type="submit" class="btn btn-save">Add</button>
                 <a href="index.php" class="btn btn-cancel">Cancel</a>
             </div>
         </form>
     </div>
+    <script src="js/tmdb.js"></script>
 </body>
 </html>
