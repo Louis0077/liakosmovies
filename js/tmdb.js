@@ -172,28 +172,36 @@ async function selectMovie(id) {
             return;
         }
 
-        titleInput.value = movie.title || "";
+        for (const field of document.querySelectorAll(".movie-meta input")) {
+            field.value = movie[field.name] ?? "";
+        }
 
-        genreInput.value = movie.genre || "";
+        // Edit keeps the user's existing title, genre, description and poster.
+        if (posterContainer) {
+            titleInput.value = movie.title || "";
 
-        descriptionInput.value =
-            movie.description || "";
+            genreInput.value = movie.genre || "";
 
-        document.getElementById("tmdb-poster-path").value = movie.poster_path || "";
-        if (movie.poster_path) {
+            descriptionInput.value =
+                movie.description || "";
 
-            posterPreview.src =
-                "https://image.tmdb.org/t/p/w500" +
-                movie.poster_path;
+            document.getElementById("tmdb-poster-path").value = movie.poster_path || "";
+            if (movie.poster_path) {
 
-            posterPreview.alt = movie.title;
+                posterPreview.src =
+                    "https://image.tmdb.org/t/p/w500" +
+                    movie.poster_path;
 
-            posterContainer.hidden = false;
+                posterPreview.alt = movie.title;
 
-        } else {
+                posterContainer.hidden = false;
 
-            posterPreview.removeAttribute("src");
-            posterContainer.hidden = true;
+            } else {
+
+                posterPreview.removeAttribute("src");
+                posterContainer.hidden = true;
+
+            }
 
         }
 

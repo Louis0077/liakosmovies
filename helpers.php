@@ -31,6 +31,24 @@ function check_csrf(): void
     }
 }
 
+function tmdb_poster_url(string $path): string
+{
+    if ($path === '') {
+        return '';
+    }
+    if (!preg_match('~\A/[A-Za-z0-9_-]{1,160}\.(?:jpg|jpeg|png|webp)\z~i', $path)) {
+        http_response_code(400);
+        exit('Invalid TMDB poster path.');
+    }
+    return 'https://image.tmdb.org/t/p/w500' . $path;
+}
+
+function poster_src(string $image): string
+{
+    return str_starts_with($image, 'https://image.tmdb.org/t/p/w500/')
+        ? $image : 'uploads/' . $image;
+}
+
 // Saves an uploaded poster and returns its new file name.
 // Returns "" when no file was sent. Dies on an invalid file.
 function save_uploaded_image(string $field): string

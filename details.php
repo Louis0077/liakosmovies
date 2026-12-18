@@ -35,6 +35,9 @@ if (!$movie) {
         .btn { flex: 1; text-align: center; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; color: white; }
         .btn-back { background: #444; }
         .btn-edit { background: #ffc107; color: black; }
+        .trailer { display:block; background:#c80813; margin-top:20px; }
+        .trailer:hover { background:#a30710; }
+        .info-grid { overflow-wrap:anywhere; }
     </style>
 </head>
 <body>
@@ -42,7 +45,7 @@ if (!$movie) {
     <div class="movie-card">
         <div class="poster-container">
             <?php if (!empty($movie['image'])): ?>
-                <img src="uploads/<?php echo htmlspecialchars($movie['image']); ?>" alt="Poster">
+                <img src="<?php echo htmlspecialchars(poster_src($movie['image'])); ?>" alt="Poster">
             <?php else: ?>
                 <div class="no-poster">No poster</div>
             <?php endif; ?>
@@ -60,12 +63,28 @@ if (!$movie) {
                     <span class="label">Status</span>
                     <strong><?php echo htmlspecialchars($movie['status']); ?></strong>
                 </div>
+                <?php foreach ([
+                    'release_year' => ['Year', ''], 'duration' => ['Runtime', ' min'],
+                    'director' => ['Director', ''], 'tmdb_rating' => ['TMDB rating', ' / 10']
+                ] as $key => [$label, $unit]): ?>
+                    <?php if (isset($movie[$key])): ?>
+                        <div class="info-item">
+                            <span class="label"><?= $label ?></span>
+                            <?= htmlspecialchars((string)$movie[$key]) . $unit ?>
+                        </div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
             </div>
 
             <div class="description-box">
                 <span class="label">Description</span>
                 <?php echo nl2br(htmlspecialchars($movie['description'])); ?>
             </div>
+
+            <?php if (preg_match('/^[A-Za-z0-9_-]{11}$/D', $movie['trailer_key'] ?? '')): ?>
+                <a class="btn trailer" target="_blank" rel="noopener noreferrer"
+                   href="https://www.youtube.com/watch?v=<?= rawurlencode($movie['trailer_key']) ?>">Watch trailer on YouTube ↗</a>
+            <?php endif; ?>
 
             <div class="actions">
                 <a href="index.php" class="btn btn-back">← Back</a>

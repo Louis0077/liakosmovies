@@ -28,7 +28,13 @@ CREATE TABLE IF NOT EXISTS movies (
     status      VARCHAR(50),
     description TEXT,
     image       VARCHAR(255),
-    rating      TINYINT
+    rating      TINYINT,
+    tmdb_id INT UNSIGNED UNIQUE,
+    release_year SMALLINT UNSIGNED,
+    duration SMALLINT UNSIGNED,
+    director VARCHAR(255),
+    tmdb_rating DECIMAL(3,1),
+    trailer_key VARCHAR(11)
 );
 
 -- Demo admin account for local development only.

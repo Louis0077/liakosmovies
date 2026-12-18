@@ -72,7 +72,7 @@ try {
         'release_year' => substr(
             $movie['release_date'] ?? '', 0, 4
         ),
-        'duration' => $movie['runtime'] ?? null,
+        'duration' => ($movie['runtime'] ?? 0) ?: null,
         'director' => $director,
         'tmdb_rating' => round(
             $movie['vote_average'] ?? 0, 1

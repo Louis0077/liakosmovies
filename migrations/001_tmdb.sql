@@ -1,0 +1,7 @@
+ALTER TABLE movies
+    ADD COLUMN tmdb_id INT UNSIGNED UNIQUE,
+    ADD COLUMN release_year SMALLINT UNSIGNED,
+    ADD COLUMN duration SMALLINT UNSIGNED,
+    ADD COLUMN director VARCHAR(255),
+    ADD COLUMN tmdb_rating DECIMAL(3,1),
+    ADD COLUMN trailer_key VARCHAR(11);
