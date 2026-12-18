@@ -176,6 +176,9 @@ $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre"
             .search-form { flex-direction: column; }
             .search-form input, .search-form button { border-radius: 8px; }
         }
+        .credits { margin: 40px auto 0; padding: 24px 16px; border-top: 1px solid #333; text-align: center; color: #ccc; font-size: 14px; line-height: 1.6; }
+        .credits h2 { font-size: 16px; color: white; }
+        .credits img { display: block; width: 78px; height: auto; margin: 12px auto; }
     </style>
 </head>
 <body>
@@ -297,6 +300,11 @@ $genres_result = $conn->query("SELECT DISTINCT genre FROM movies ORDER BY genre"
         </div>
     <?php endif; ?>
 </div>
+<footer class="credits" aria-labelledby="credits-title">
+    <h2 id="credits-title">Credits</h2>
+    <a href="https://www.themoviedb.org/"><img src="docs/tmdb.svg" alt="The Movie Database (TMDB)"></a>
+    <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</footer>
 <script>
 function openDeleteModal(id) {
     document.getElementById('deleteMovieId').value = id;
