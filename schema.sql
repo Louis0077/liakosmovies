@@ -34,7 +34,10 @@ CREATE TABLE IF NOT EXISTS movies (
     duration SMALLINT UNSIGNED,
     director VARCHAR(255),
     tmdb_rating DECIMAL(3,1),
-    trailer_key VARCHAR(11)
+    trailer_key VARCHAR(11),
+    genres JSON NULL,
+    keywords JSON NULL,
+    cast_members JSON NULL
 );
 
 -- Demo admin account for local development only.
