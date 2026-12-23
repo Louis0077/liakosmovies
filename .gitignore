@@ -1,1 +1,13 @@
+# Environment variables
 .env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Local datasets
+recommender/notebooks/data/

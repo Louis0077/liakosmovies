@@ -1,0 +1,23 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+RUN useradd --create-home --uid 10001 notebook
+
+WORKDIR /app
+
+COPY requirements-ml.txt requirements-notebook.txt ./
+
+RUN pip install --no-cache-dir -r requirements-notebook.txt
+
+RUN mkdir -p /app/notebooks \
+    && chown -R notebook:notebook /app
+
+USER notebook
+
+WORKDIR /app/notebooks
+
+EXPOSE 8888
+
+CMD ["jupyter", "notebook", "--ip=0.0.0.0", "--port=8888", "--no-browser"]
