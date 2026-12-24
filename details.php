@@ -39,6 +39,7 @@ if (!$movie) {
         .trailer:hover { background:#a30710; }
         .info-grid { overflow-wrap:anywhere; }
     </style>
+    <link rel="stylesheet" href="recommendations.css">
 </head>
 <body>
 
@@ -94,6 +95,38 @@ if (!$movie) {
             </div>
         </div>
     </div>
+
+    <section
+    class="recommendations-section"
+    id="recommendations"
+    data-movie-id="<?= (int) $movie['movie_id'] ?>"
+    aria-labelledby="recommendations-title"
+>
+
+    <div class="recommendations-header">
+
+        <h2 id="recommendations-title">
+            You May Also Like
+        </h2>
+
+    </div>
+
+    <div
+        id="recommendations-status"
+        class="recommendations-status"
+        role="status"
+    >
+        Finding similar movies...
+    </div>
+
+    <div
+        id="recommendations-grid"
+        class="recommendations-grid"
+    ></div>
+
+</section>
+
+<script src="js/recommendations.js"></script>
 
 </body>
 </html>
