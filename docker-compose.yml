@@ -36,6 +36,14 @@ services:
 
     profiles:
       - dev
+
+  tests:
+    build:
+      context: ./recommender
+      dockerfile: Dockerfile.test
+
+    profiles:
+      - test
   db:
     image: mysql:8.4
     environment:
