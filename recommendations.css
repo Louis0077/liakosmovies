@@ -1,0 +1,183 @@
+/* Recommendations section */
+
+.recommendations-section {
+    max-width: 1150px;
+    margin: 55px auto 30px;
+    padding: 0 16px;
+    box-sizing: border-box;
+}
+
+.recommendations-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.recommendations-header h2 {
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0;
+    padding-left: 14px;
+    border-left: 5px solid #e50914;
+}
+
+/* Loading and error messages */
+
+.recommendations-status {
+    text-align: center;
+    padding: 30px;
+    color: #aaaaaa;
+    background: #1f1f1f;
+    border-radius: 12px;
+}
+
+/* Movie grid */
+
+.recommendations-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+}
+
+/* Movie cards */
+
+.recommendation-card {
+    display: block;
+    overflow: hidden;
+    background: #222222;
+    border: 1px solid #333333;
+    border-radius: 12px;
+    text-decoration: none;
+    color: #ffffff;
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.recommendation-card:hover {
+    transform: translateY(-7px);
+    border-color: #e50914;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+.recommendation-card:focus-visible {
+    outline: 3px solid #e50914;
+    outline-offset: 4px;
+}
+
+/* Poster */
+
+.recommendation-poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    background: #191919;
+    color: #999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.recommendation-poster img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.recommendation-card:hover img {
+    transform: scale(1.05);
+}
+
+/* Movie information */
+
+.recommendation-info {
+    padding: 14px;
+}
+
+.recommendation-info h3 {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 10px;
+    line-height: 1.4;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.recommendation-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #aaaaaa;
+    font-size: 14px;
+}
+
+.recommendation-rating {
+    color: #ffc107;
+    font-weight: 600;
+}
+
+/* Tablet */
+
+@media (max-width: 900px) {
+
+    .recommendations-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+
+    .recommendations-section {
+        margin-top: 35px;
+        padding: 0;
+    }
+
+    .recommendations-header h2 {
+        font-size: 20px;
+    }
+
+    .recommendations-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .recommendation-info {
+        padding: 10px;
+    }
+
+    .recommendation-info h3 {
+        font-size: 14px;
+    }
+
+    .recommendation-meta {
+        font-size: 12px;
+    }
+
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .recommendation-card,
+    .recommendation-poster img {
+        transition: none;
+    }
+
+    .recommendation-card:hover,
+    .recommendation-card:hover img {
+        transform: none;
+    }
+
+}

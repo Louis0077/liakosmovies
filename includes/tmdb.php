@@ -37,9 +37,18 @@ function tmdbRequest(string $endpoint, array $params = []): array
 
     $status = $http_response_header[0] ?? '';
 
-    if (!preg_match('/^HTTP\/\S+ 200\b/', $status)) {
-        throw new RuntimeException('TMDB request failed.');
-    }
+    if (!preg_match('/^HTTP\/\S+ (\d{3})\b/', $status, $matches)) {
+    throw new RuntimeException('Invalid TMDB HTTP response.');
+}
+
+$statusCode = (int) $matches[1];
+
+if ($statusCode !== 200) {
+    throw new RuntimeException(
+        "TMDB request failed with HTTP $statusCode.",
+        $statusCode
+    );
+}
 
     $data = json_decode($response, true);
 
